@@ -18,6 +18,10 @@
   the relevant repo under `docs/<subdir>/` (e.g. `docs/briefings/` or `docs/reports/`). Treat
   anything stored in an agent's private memory or brain directory (e.g. `~/.gemini/.../brain/<id>/`
   or `antigravity/brain/...`) as temporary scratch only — never persist final content there.
+- Delegate simple, light tasks (e.g. small git/PR chores, file cleanup, `.gitignore` updates,
+  moving files between branches) to a Hydrogen swarm worker (`gemini-4-hydrogen-medium`) when a
+  swarm is active so the main agent stays unblocked and the user can send follow-up instructions
+  directly to that worker.
 - Claude is normally launched from `~/workspace`. When asked to work on a project under
   `~/workspace/<owner>/<repo>` and the session is not rooted there, first ask the user to run
   `/cd ~/workspace/<owner>/<repo>`. That loads the project's `CLAUDE.md`, `AGENTS.md`,
