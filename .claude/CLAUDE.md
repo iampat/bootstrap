@@ -26,7 +26,7 @@ the difference and never break anything.
   Homebrew lacks is installed by a guarded line in it, never by hand on the machine.
 - Keep `install.sh` tiny. It only needs to get Homebrew, clone, and hand off.
 - Run `bash -n` on changed scripts and `./doctor.sh` before committing. After touching
-  `bootstrap_mac.sh`, `doctor.sh`, or the `home/` layout, run the acceptance checks in `spec.md`.
+  `lib.sh`, `bootstrap_mac.sh`, `doctor.sh`, or the `home/` layout, run the acceptance checks in `spec.md`.
 
 ## Security and privacy
 
@@ -45,9 +45,9 @@ the difference and never break anything.
 |---|---|
 | CLI tool or app | `Brewfile`, then `brew bundle --file=Brewfile` |
 | VS Code extension | `vscode "publisher.name"` in `Brewfile` |
-| App Store app | `mas "Name", id: 123` in `Brewfile` (add `brew "mas"` first) |
+| App Store app | `mas_app <id> "<name>"` in `lib.sh` (not `mas` in `Brewfile`) |
 | macOS setting | `macos.sh` |
-| Shell alias or env | `home/zsh/.zshrc`; machine-specific goes in `~/.zshrc.local` |
+| Shell alias or env | `home/zsh/.zshrc` for zsh, `home/bash/.bashrc` for bash; machine-specific goes in `~/.zshrc.local` or `~/.bashrc.local` |
 | Any tool's config file | `home/<tool>/<path as in $HOME>`, e.g. `home/tmux/.tmux.conf` |
 | Claude command / agent / skill | file under `home/claude/.claude/{commands,agents,skills}` |
 | Claude setting or hook | `home/claude/.claude/settings.json`; hook scripts in `home/claude/.claude/hooks/` |

@@ -9,11 +9,12 @@ DIR="${BOOTSTRAP_DIR:-$HOME/workspace/iampat/bootstrap}"
 
 [[ "$(uname -s)" == "Darwin" ]] || { echo "macOS only."; exit 1; }
 
+eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv 2>/dev/null || true)"
 if ! command -v brew >/dev/null 2>&1; then
   echo "==> Installing Homebrew"
   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv 2>/dev/null || true)"
 fi
-eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv 2>/dev/null)"
 command -v brew >/dev/null 2>&1 || { echo "Homebrew install failed."; exit 1; }
 
 if [ -d "$DIR/.git" ]; then

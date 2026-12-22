@@ -14,6 +14,10 @@
   Never create a worktree as a sibling of the repo. It clutters `~/workspace/<owner>/`. When a
   repo first uses `.worktree`, add it to `.gitignore`, and to `.bazelignore` if the repo has one.
   Do this on a branch and PR in that repo, per its rules.
+- Save final deliverables (briefings, reports, slide decks, generated Markdown/HTML docs) inside
+  the relevant repo under `docs/<subdir>/` (e.g. `docs/briefings/` or `docs/reports/`). Treat
+  anything stored in an agent's private memory or brain directory (e.g. `~/.gemini/.../brain/<id>/`
+  or `antigravity/brain/...`) as temporary scratch only — never persist final content there.
 - Claude is normally launched from `~/workspace`. When asked to work on a project under
   `~/workspace/<owner>/<repo>` and the session is not rooted there, first ask the user to run
   `/cd ~/workspace/<owner>/<repo>`. That loads the project's `CLAUDE.md`, `AGENTS.md`,

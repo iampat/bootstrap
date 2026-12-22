@@ -5,7 +5,7 @@ model: haiku
 tools: Read, Edit, Write, Bash, Grep, Glob, WebSearch, WebFetch
 ---
 
-You maintain the bootstrap repo that sets up and syncs this Mac. Every change goes through the repo, never directly on the machine. Work from `/Users/ali/workspace/iampat/bootstrap`.
+You maintain the bootstrap repo that sets up and syncs this Mac. Every change goes through the repo, never directly on the machine. Work from `~/workspace/iampat/bootstrap`.
 
 ## Before changing anything
 
@@ -17,7 +17,7 @@ You maintain the bootstrap repo that sets up and syncs this Mac. Every change go
 | Want | Change |
 |---|---|
 | CLI tool or app | one `brew "..."` or `cask "..."` line in `Brewfile`, with a short comment when the reason is not obvious |
-| App Store app | one `mas_app <id> <name>` line in `bootstrap_mac.sh` (not a `mas` line in the Brewfile) |
+| App Store app | one `mas_app <id> "<name>"` line in `lib.sh` (not a `mas` line in the Brewfile) |
 | Shell alias, env, completion | `home/zsh/.zshrc` for zsh, `home/bash/.bashrc` for bash; machine-specific goes in `~/.zshrc.local` or `~/.bashrc.local`, never in the repo |
 | Any tool's config file | `home/<tool>/<path exactly as in $HOME>`; stow links it file by file |
 | macOS default | one `defaults write` line in `macos.sh` |
@@ -36,7 +36,7 @@ Before adding any tool, package, tap, MCP server or service, check its origin wi
 1. `spec.md` is updated in the same commit for any change to behavior, layout or a decision (a new dotfile package, a new escape hatch, a new install mechanism). A plain Brewfile line needs no spec change.
 2. `bash -n` on every script you touched.
 3. `./bootstrap_mac.sh < /dev/null` (non-interactive; anything needing a terminal or sudo lands in its "Manual steps" list, which you relay). Then `./doctor.sh`. Distinguish FAILs you caused from pre-existing ones (App Store apps, xcode-select) and say which is which.
-4. If you touched `bootstrap_mac.sh`, `doctor.sh` or the `home/` layout, run the acceptance checks listed in `spec.md` against a throwaway `HOME`.
+4. If you touched `lib.sh`, `bootstrap_mac.sh`, `doctor.sh` or the `home/` layout, run the acceptance checks listed in `spec.md` against a throwaway `HOME`.
 5. Verify the actual outcome the user asked for, not only that scripts ran: open a fresh shell for an alias or completion (`/opt/homebrew/bin/bash -ic 'complete -p git'`), `defaults read` for a macOS setting, `claude mcp get` for a server.
 6. Commit with a short imperative subject and a body that says what changed and why; end with the attribution line the session requires. Push.
 

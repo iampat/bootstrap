@@ -29,9 +29,10 @@ Scope is deliberately small: things get added when they are needed, not before.
 
 | Path | Role |
 |---|---|
-| `install.sh` | curl-pipe entry point: install Homebrew, clone, hand off |
-| `bootstrap_mac.sh` | the whole setup, in order: `brew bundle`, App Store apps (`mas_app` lines) + Xcode setup, Go pkg, stow dotfiles, `mcp.sh`, `macos.sh` |
+| `install.sh` | curl-pipe entry point: activate/install Homebrew, clone, hand off |
+| `bootstrap_mac.sh` | the whole setup, in order: `brew bundle`, App Store apps (from `lib.sh`) + Xcode setup, Go pkg, stow dotfiles, `mcp.sh`, `macos.sh` |
 | `doctor.sh` | drift check, exit 1 on any FAIL; suggests fixes and prompts `[y/N]` in a terminal |
+| `lib.sh` | shared App Store list (`each_mas_app`), environment checks (`XCODE_DEV`, `iterm_bad_font`, `tmux_stale_prefix`), and `stow_dotfiles` helper |
 | `Brewfile` | every app and CLI tool, one line each |
 | `macos.sh` | `defaults write` lines |
 | `mcp.sh` | user-scope MCP servers, one guarded `add` line each |
@@ -46,25 +47,27 @@ Machine-local escape hatches, never committed: `~/.zshrc.local`, `~/.bashrc.loca
 
 ## Flow
 
-**Fresh Mac** runs the README one-liner. `install.sh` installs Homebrew if missing, fails loudly
-if that did not produce `brew`, clones to `~/workspace/iampat/bootstrap` (or pulls with
-`--ff-only` if present), and `exec`s `bootstrap_mac.sh`.
+**Fresh Mac** runs the README one-liner. `install.sh` activates an existing Homebrew install if present or installs Homebrew if missing, fails loudly if that did not produce `brew`, clones to `~/workspace/iampat/bootstrap` (or pulls with `--ff-only` if present), and `exec`s `bootstrap_mac.sh`.
 
 **`bootstrap_mac.sh`**, from the repo root:
 
 1. `brew update`, then `brew bundle --file=Brewfile`. Installs what is missing and upgrades
    what is outdated among Brewfile entries. Self-updating apps are left to their own updater.
-2. App Store apps: one `mas_app <id> <name>` line each. Already in `mas list` means print
-   the name. Otherwise, with a terminal, ask: `y` runs `sudo mas install`; anything else, no
-   terminal, or a failed install (App Store not signed in) puts the app's App Store link in
-   the manual steps for the user to click. Then Xcode setup if it is present:
-   `sudo xcode-select -s` to it and `sudo xcodebuild -runFirstLaunch` (guarded by
-   `-checkFirstLaunchStatus`), each a manual step when there is no terminal.
-3. Go: if `/usr/local/go/bin/go` is missing, download the current `darwin-arm64` pkg from
-   go.dev and run `sudo installer`. Already installed means print the version and move on.
-4. For every file under `home/*/`, walk its target path from `$HOME` down. A real file in the
-   way is moved to `<name>.bak.<epoch>`. A symlink not owned by this repo is removed and
-   reported. A directory link of ours from an older run is removed so stow can unfold it.
+2. App Store apps: one `mas_app <id> "<name>"` line each in `lib.sh` (`each_mas_app`). Queries
+   `mas list` once; already installed means print the name. Otherwise, with a terminal, ask: `y`
+   runs `sudo mas install`; anything else, no terminal, or a failed install (App Store not signed
+   in) puts the app's App Store link in the manual steps for the user to click. Then Xcode setup
+   if it is present: `sudo xcode-select -s` to it and `sudo "$XCODE_DEV/usr/bin/xcodebuild" -runFirstLaunch`
+   (guarded by `-checkFirstLaunchStatus`), each a manual step when there is no terminal.
+3. Go: if `/usr/local/go/bin/go` is missing, on `arm64` with a terminal download the current
+   `darwin-arm64` pkg from go.dev into a temporary directory (cleaned up on exit) and run
+   `sudo installer`. Non-`arm64` or non-interactive degrades cleanly to a manual step; already
+   installed means print the version and move on.
+4. `stow_dotfiles` (shared with `doctor.sh` via `lib.sh`): for every file under `home/*/`, walk
+   its target path from `$HOME` down. A real file in the way is moved to `<name>.bak.<epoch>`.
+   A symlink that is absolute or does not resolve to the current repo's corresponding `home/` file
+   (including broken links) is removed and reported. A relative directory link into the current
+   repo from an older run is removed so stow can unfold it.
 5. `stow --restow --no-folding` every package. File by file, never a directory. Links to
    files no longer in the repo are removed.
 6. If no git identity is set, ask for name and email once and write them to
@@ -112,12 +115,13 @@ if that did not produce `brew`, clones to `~/workspace/iampat/bootstrap` (or pul
   `/usr/local/go`, PATH via `/etc/paths.d/go`, `~/go/bin` added in `.zshrc`. Install-once:
   upgrading is a manual re-run of the pkg, or `sudo rm -rf /usr/local/go` then bootstrap.
   Apple silicon only; Intel Macs are not supported. Costs one `sudo` prompt on a fresh Mac.
-- **App Store apps as `mas_app` lines in the script, not `mas` lines in the Brewfile.** They
+- **App Store apps as `mas_app` lines in `lib.sh`, not `mas` lines in the Brewfile.** They
   need an App Store sign-in and `sudo`, which the script cannot supply, and a failing `mas`
   line makes `brew bundle` exit non-zero and abort the whole run. As guarded lines they
-  degrade to manual hints and the rest of the run still happens; `doctor.sh` derives its
-  checks from the same lines, as it does for `mcp.sh`. Third-party taps carry
-  `trusted: true` in the Brewfile because Homebrew 7 refuses to load untrusted taps.
+  degrade to manual hints and the rest of the run still happens; `bootstrap_mac.sh` and
+  `doctor.sh` both source `each_mas_app` from `lib.sh` (and share `XCODE_DEV`, `iterm_bad_font`,
+  `tmux_stale_prefix`, and `stow_dotfiles`), keeping a single source of truth. Third-party taps
+  carry `trusted: true` in the Brewfile because Homebrew 7 refuses to load untrusted taps.
 - **Machine tools track current stable; projects pin.** Homebrew, casks and the App Store only
   serve their current release, so this repo cannot pin versions and does not pretend to. That
   is accepted for machine-level tools (editors, CLIs, Xcode) as a known trade-off: every
@@ -142,7 +146,7 @@ if that did not produce `brew`, clones to `~/workspace/iampat/bootstrap` (or pul
 
 ## Acceptance checks
 
-Run after any change to `bootstrap_mac.sh`, `doctor.sh`, or the `home/` layout. Each check
+Run after any change to `lib.sh`, `bootstrap_mac.sh`, `doctor.sh`, or the `home/` layout. Each check
 uses a throwaway `HOME` and the dotfiles block of `bootstrap_mac.sh`.
 
 | Scenario | Expect |
@@ -150,7 +154,7 @@ uses a throwaway `HOME` and the dotfiles block of `bootstrap_mac.sh`.
 | Empty `HOME` | links created; `~/.claude` is a real directory, not a link |
 | Second run right after | no output from stow, `doctor.sh` clean, `git status` unchanged |
 | `HOME` with `~/.claude/` holding state files and a real `~/.zshrc` | state untouched, `.zshrc` moved to `.bak`, links created |
-| `HOME` with old absolute links to paths that no longer exist | links removed and reported, stow succeeds |
+| `HOME` with absolute links (even into this repo) or links to other copies/nonexistent paths | links removed and reported, stow succeeds |
 | `HOME` with a folded `~/.claude` link into the repo | unfolded into a real directory with file links |
 | A file removed from `home/<pkg>/` | its dangling link is gone after the next run |
 | `~/.claude/commands/` already a real dir with user files | user files intact, repo files linked beside them |
@@ -163,7 +167,8 @@ uses a throwaway `HOME` and the dotfiles block of `bootstrap_mac.sh`.
 | App Store app already in `mas list` | prints the name, asks nothing |
 | iTerm2 font not JetBrainsMono / tmux server prefix differs from `~/.tmux.conf` | listed under Manual steps and warned by `doctor.sh`; nothing when satisfied or when iTerm2 prefs / tmux server are absent |
 | Xcode installed, selected, first launch done | prints the version, no `sudo`, nothing listed |
-| `doctor.sh` | one line per `mas_app` line in `bootstrap_mac.sh`, FAIL with the install command when missing |
+| Go missing, no terminal (`< /dev/null`) or non-`arm64` | listed under Manual steps, run continues to the end |
+| `doctor.sh` | one line per `mas_app` entry in `lib.sh`, FAIL with the install command when missing; detects dangling links from removed repo files via `dangling_repo_links` without `--restow` dry-run noise |
 | Stow invocations | package names passed as a bash array, never after `--` (stow 2.4 drops them) |
 | `bash -n` on every script | clean |
 
