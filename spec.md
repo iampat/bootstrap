@@ -18,7 +18,9 @@ Scope is deliberately small: things get added when they are needed, not before.
    on a machine appear as `git diff` here. Runtime state never points into the repo.
 4. **Minimal dependencies.** `install.sh` needs only macOS. `bootstrap_mac.sh` needs only
    Homebrew and this repo, plus `sudo` for the Go pkg and Xcode.
-5. **Drift is visible.** `doctor.sh` reports, read-only, where a machine differs from the repo.
+5. **Drift is visible.** `doctor.sh` reports where a machine differs from the repo (read-only
+   when non-interactive; in a terminal, suggests fixes and prompts `[y/N]` before running each,
+   including adding untracked Homebrew leaves/casks to `Brewfile`).
 6. **Nothing silently stays undone.** A step the script cannot do itself (no terminal for
    `sudo`, App Store not signed in) is listed under "Manual steps" at the end of the run and
    reported by `doctor.sh` until done.
@@ -29,7 +31,7 @@ Scope is deliberately small: things get added when they are needed, not before.
 |---|---|
 | `install.sh` | curl-pipe entry point: install Homebrew, clone, hand off |
 | `bootstrap_mac.sh` | the whole setup, in order: `brew bundle`, App Store apps (`mas_app` lines) + Xcode setup, Go pkg, stow dotfiles, `mcp.sh`, `macos.sh` |
-| `doctor.sh` | read-only drift check, exit 1 on any FAIL |
+| `doctor.sh` | drift check, exit 1 on any FAIL; suggests fixes and prompts `[y/N]` in a terminal |
 | `Brewfile` | every app and CLI tool, one line each |
 | `macos.sh` | `defaults write` lines |
 | `mcp.sh` | user-scope MCP servers, one guarded `add` line each |

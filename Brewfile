@@ -34,3 +34,9 @@ cask "t3-code"  # T3 Code (t3.codes), minimal GUI for coding agents; Homebrew co
 cask "font-jetbrains-mono-nerd-font"  # icons for the Starship prompt; select it in iTerm2 > Profiles > Text
 brew "watch"  # repeat a command and show its output
 brew "dust"  # disk usage tree, du replacement
+brew "elan-init"  # Lean toolchain installer and version manager (provides `elan`)
+brew "ffmpeg"
+brew "jsonnet"
+brew "tree"
+cask "iina"
+cask "raspberry-pi-imager"

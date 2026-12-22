@@ -4,6 +4,7 @@ eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shell
 
 export EDITOR=vim
 export PATH="$HOME/.local/bin:$PATH"
+export PATH="$HOME/.elan/bin:$PATH"
 export PATH="$PATH:$HOME/go/bin"
 
 # Completion. bash-completion@2 needs bash >= 4.2 (Homebrew's bash; /bin/bash is 3.2 and is not
